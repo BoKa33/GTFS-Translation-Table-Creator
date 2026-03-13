@@ -5,14 +5,19 @@ from rapidfuzz import fuzz
 import re
 import time
 import os
+import sys
 from dotenv import load_dotenv
 
 # --- Configuration ---
 load_dotenv()
 
-DELFI_STOPS = os.getenv("DELFI_STOPS", "Experiments/temp_gtfs/delfi/stops.txt")
-GTFS_DE_STOPS = os.getenv("GTFS_DE_STOPS", "Experiments/temp_gtfs/gtfs_de/stops.txt")
-OUTPUT_FILE = os.getenv("STOP_OUTPUT_FILE", "translation_table_stops.csv")
+# The base directory where both datasets live (e.g., "Experiments/temp_gtfs")
+BASE_DATA_DIR = os.getenv("BASE_DATA_DIR", "Experiments/temp_gtfs")
+
+# Construct paths relative to the base directory
+DELFI_STOPS = os.path.join(BASE_DATA_DIR, "delfi", "stops.txt")
+GTFS_DE_STOPS = os.path.join(BASE_DATA_DIR, "gtfs_de", "stops.txt")
+OUTPUT_FILE = os.path.join(BASE_DATA_DIR, "translation_table_stops.csv")
 
 # --- Normalization Dictionary ---
 TRANSIT_MAP = {
@@ -43,11 +48,16 @@ def clean_name(name):
 
 def run_stop_matching():
     if not os.path.exists(DELFI_STOPS) or not os.path.exists(GTFS_DE_STOPS):
-        print(f"Error: Could not find GTFS files. Check your .env or paths.")
-        print(f"DELFI_STOPS: {DELFI_STOPS}")
-        print(f"GTFS_DE_STOPS: {GTFS_DE_STOPS}")
+        print(f"Error: Could not find GTFS files in the base directory.")
+        print(f"Base Directory: {BASE_DATA_DIR}")
+        print(f"Looking for:")
+        print(f" - {DELFI_STOPS}")
+        print(f" - {GTFS_DE_STOPS}")
         return
 
+    print(f"--- GTFS Stop Matcher ---")
+    print(f"Base Directory: {BASE_DATA_DIR}")
+    
     print(f"Loading datasets...")
     df_d = pd.read_csv(DELFI_STOPS, dtype={'stop_id': str})
     df_g = pd.read_csv(GTFS_DE_STOPS, dtype={'stop_id': str})
@@ -144,7 +154,7 @@ def run_stop_matching():
     print(f"Matched Stops: {matched_count} ({matched_count/total_g*100:.2f}%)")
     print(f"Unmatched: {total_g - matched_count}")
     print(f"Execution Time: {time.time() - start_time:.2f}s")
-    print(f"Translation table saved to {OUTPUT_FILE}")
+    print(f"Translation table saved to: {OUTPUT_FILE}")
 
 if __name__ == "__main__":
     run_stop_matching()
