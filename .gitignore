@@ -1,1 +1,3 @@
 Experiments/
+venv/
+translation_table_stops.csv
